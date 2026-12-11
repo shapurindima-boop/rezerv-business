@@ -4,20 +4,21 @@ import { ArrowDownToLine, ArrowUpRight, Check, Link2, Send, Share2 } from 'lucid
 import { rub, type Result } from '../lib/finance';
 import { industries, type recommendations } from '../lib/growth';
 import type { Session } from '../lib/session';
-import { cardCopy, copyText, downloadImage, invite, makeShareQr, publicAddress, shareImage } from '../lib/share';
+import { cardCopy, copyText, downloadImage, invite, makeShareQr, shareImage } from '../lib/share';
+import { publicAddress } from '../lib/site';
 import { Heading, Logo } from './ui';
 
-export default function Share({ session, result, levers, isDemo, notice }: {
-  session: Session; result: Result; levers: ReturnType<typeof recommendations>; isDemo: boolean; notice: (message: string) => void;
+export default function Share({ session, result, levers, isDemo, notice, releaseUrl }: {
+  session: Session; result: Result; levers: ReturnType<typeof recommendations>; isDemo: boolean; notice: (message: string) => void; releaseUrl: string;
 }) {
   const [includeMoney, setIncludeMoney] = useState(false);
   const [addresses, setAddresses] = useState({ local: '', public: '' });
   const [canShare, setCanShare] = useState(false);
   useEffect(() => {
     const address = new URL('/', window.location.origin).href;
-    setAddresses({ local: address, public: publicAddress(process.env.NEXT_PUBLIC_REZERV_URL || address) });
+    setAddresses({ local: address, public: releaseUrl || publicAddress(address) });
     setCanShare(typeof navigator.share === 'function');
-  }, []);
+  }, [releaseUrl]);
   const qr = useMemo(() => makeShareQr(addresses.public), [addresses.public]);
   const directions = levers.map(({ label }) => label);
   const financial = includeMoney ? [

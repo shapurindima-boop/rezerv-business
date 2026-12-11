@@ -1,4 +1,5 @@
 import qrCode from 'qrcode-generator';
+import { publicAddress } from './site';
 
 export const invite = 'Я проверил точки роста своего бизнеса. Попробуй и ты — бесплатная диагностика за 60 секунд';
 export const cardCopy = {
@@ -9,17 +10,6 @@ export const cardCopy = {
 };
 
 export type ShareLine = { label: string; value: string };
-export function publicAddress(candidate: string) {
-  try {
-    const url = new URL(candidate);
-    const host = url.hostname.replace(/\.$/, '');
-    if (url.protocol !== 'https:' || !host.includes('.') || host.endsWith('.localhost')
-      || host.endsWith('.local') || host.endsWith('.test') || host.endsWith('.invalid')
-      || /^\d+(?:\.\d+){3}$/.test(host) || url.username || url.password) return '';
-    return new URL('/', url.origin).href;
-  } catch { return ''; }
-}
-
 export function makeShareQr(url: string) {
   const address = publicAddress(url);
   if (!address) return null;

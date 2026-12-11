@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { makeShareQr, publicAddress } from './share';
+import { makeShareQr } from './share';
+import { publicAddress, releaseAddress } from './site';
 
 describe('Публичная ссылка на карточке', () => {
   it('удаляет путь, параметры и фрагмент из HTTPS-адреса', () => {
@@ -12,5 +13,10 @@ describe('Публичная ссылка на карточке', () => {
     const qr = makeShareQr('https://example.com/');
     expect(qr?.getModuleCount()).toBeGreaterThanOrEqual(21);
     expect(qr?.createDataURL(4, 16)).toMatch(/^data:image\/gif;base64,/);
+  });
+  it('использует постоянный домен Vercel, если адрес не задан явно', () => {
+    expect(releaseAddress('', 'rezerv.example.com')).toBe('https://rezerv.example.com/');
+    expect(releaseAddress('https://example.com/any', 'rezerv.example.com')).toBe('https://example.com/');
+    expect(releaseAddress('http://localhost:3000')).toBe('');
   });
 });

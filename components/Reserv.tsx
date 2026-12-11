@@ -28,7 +28,7 @@ const tabs = [
   { id: 'plan', text: 'План на 7 дней', icon: ClipboardCheck }, { id: 'share', text: 'Поделиться', icon: Share2 },
 ] as const;
 
-export default function Reserv() {
+export default function Reserv({ releaseUrl }: { releaseUrl: string }) {
   const reduced = Boolean(useReducedMotion());
   const [screen, setScreen] = useState<Screen>('home');
   const [industry, setIndustry] = useState<Industry | null>(null);
@@ -191,7 +191,7 @@ export default function Reserv() {
         {screen === 'report' && session && result && <Report session={session} result={result} reduced={reduced} update={persist} next={() => openTab('growth')}/>}
         {screen === 'growth' && session && report && result && <Growth session={session} result={result} levers={report.data.levers} notice={setStatus} next={() => openTab('plan')}/>}
         {screen === 'plan' && session && report && <Plan session={session} plan={report.data.plan} isDemo={isDemo} update={persist} restart={() => start(false)} next={() => openTab('share')}/>}
-        {screen === 'share' && session && report && result && <Share session={session} result={result} levers={report.data.levers} isDemo={isDemo} notice={setStatus}/>}
+        {screen === 'share' && session && report && result && <Share session={session} result={result} levers={report.data.levers} isDemo={isDemo} notice={setStatus} releaseUrl={releaseUrl}/>}
       </motion.div>
     </main>
     <footer className="footer"><div className="wrap footer-inner">
