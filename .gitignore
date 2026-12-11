@@ -4,6 +4,7 @@ out/
 *.tsbuildinfo
 .env*
 qa/
+screenshots/
 .taste-skill/
 playwright-report/
 test-results/

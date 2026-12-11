@@ -6,7 +6,8 @@ import { calculate, demo, scenarios, validate, type Draft, type Field } from '..
 import { actionPlan, recommendations, type Industry } from '../lib/growth';
 import { confirmedCut, initial, loadSession, reportScreens, scenarioKeys, storageKey, type ReportScreen, type Screen, type Session } from '../lib/session';
 import { Analysis, BusinessForm, Home, IndustryChoice } from './Intake';
-import { Growth, Plan, Share } from './NextSteps';
+import { Growth, Plan } from './NextSteps';
+import Share from './Share';
 import Report from './Report';
 import { Logo } from './ui';
 
@@ -179,7 +180,7 @@ export default function Reserv() {
       </nav>}
       {isDemo && showTabs && <div className="demo-strip"><span><CircleHelp size={17}/> Демо · вымышленные исходные показатели</span><button type="button" className="text-button" onClick={() => start()}>Своя диагностика <ArrowRight size={16}/></button></div>}
       {storageError && <p role="status" className="error">Браузер заблокировал сохранение. Отчёт доступен в этой вкладке.</p>}
-      <motion.div key={screen} initial={reduced ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : .22 }}>
+      <motion.div key={screen} initial={reduced || screen === 'analysis' ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : .22 }}>
         {screen === 'home' && <Home start={() => start()} showDemo={() => run('retail', demo, true)} reduced={reduced} resume={saved ? () => { setReport({ session: saved, data: prepare(saved) }); setIsDemo(false); move(saved.screen); } : undefined}/>}
         {screen === 'industry' && <IndustryChoice industry={industry} select={setIndustry} back={() => move('home')} next={() => move('input')}/>}
         {screen === 'input' && <BusinessForm draft={draft} errors={errors} message={formError} back={() => move('industry')} submit={submit} update={(id, value) => {
@@ -190,7 +191,7 @@ export default function Reserv() {
         {screen === 'report' && session && result && <Report session={session} result={result} reduced={reduced} update={persist} next={() => openTab('growth')}/>}
         {screen === 'growth' && session && report && result && <Growth session={session} result={result} levers={report.data.levers} notice={setStatus} next={() => openTab('plan')}/>}
         {screen === 'plan' && session && report && <Plan session={session} plan={report.data.plan} isDemo={isDemo} update={persist} restart={() => start(false)} next={() => openTab('share')}/>}
-        {screen === 'share' && session && result && <Share session={session} result={result} isDemo={isDemo} notice={setStatus}/>}
+        {screen === 'share' && session && report && result && <Share session={session} result={result} levers={report.data.levers} isDemo={isDemo} notice={setStatus}/>}
       </motion.div>
     </main>
     <footer className="footer"><div className="wrap footer-inner">

@@ -1,5 +1,5 @@
 'use client';
-import { Activity, ArrowRight, ChevronRight, Clock3, Database, ShieldCheck, TrendingUp, UsersRound, Wallet, Zap } from 'lucide-react';
+import { Activity, ArrowRight, Banknote, ChevronRight, Clock3, Database, Settings2, ShieldCheck, TrendingUp, UsersRound, Wallet, Zap } from 'lucide-react';
 import { limits, rub, scenarios, type Result } from '../lib/finance';
 import { industries } from '../lib/growth';
 import { confirmedCut, scenarioKeys, type Session } from '../lib/session';
@@ -16,23 +16,33 @@ export default function Report({ session, result, update, next, reduced }: {
   session: Session; result: Result; update: (session: Session) => void; next: () => void; reduced: boolean;
 }) {
   const metrics = [
-    { label: 'Дополнительная выручка', icon: TrendingUp, value: result.recurringRevenue, info: 'За месяц · рост среднего чека' },
-    { label: 'Маржинальная прибыль', icon: Wallet, value: result.recurringProfit, info: 'За месяц · до расходов на внедрение' },
-    { label: 'Возвращение клиентов', icon: UsersRound, value: result.winbackRevenue, info: 'Разовая выручка · марж. прибыль ' + rub(result.winbackProfit) },
-    { label: 'Освобождённое время', icon: Clock3, value: result.hours, info: 'За месяц · оценка времени ' + rub(result.timeValue), format: hoursLabel },
-    { label: 'Денежная экономия', icon: ShieldCheck, value: result.cashSavings, info: result.cashSavings == null ? 'Появится при подтверждённом сокращении затрат' : 'За месяц · в пределах оценки стоимости времени' },
-    { label: 'Расходы на внедрение', icon: Database, value: result.setup, info: 'Разово · регулярно ' + rub(result.monthly) + ' / мес.' },
+    { id: 'revenue', label: 'Дополнительная выручка', icon: TrendingUp, value: result.recurringRevenue, info: 'В месяц · рост среднего чека' },
+    { id: 'winback-revenue', label: 'Выручка от возврата', icon: UsersRound, value: result.winbackRevenue, info: 'Разово · одна кампания' },
+    { id: 'winback-profit', label: 'Прибыль от возврата', icon: Banknote, value: result.winbackProfit, info: 'Разово · маржинальная прибыль' },
+    { id: 'hours', label: 'Освобождённое время', icon: Clock3, value: result.hours, info: 'В месяц · оценка времени ' + rub(result.timeValue), format: hoursLabel },
+    { id: 'cash', label: 'Денежная экономия', icon: ShieldCheck, value: result.cashSavings, info: result.cashSavings == null ? 'После подтверждения сокращения затрат' : 'В месяц · в пределах стоимости времени' },
+    { id: 'setup', label: 'Расходы на запуск', icon: Database, value: result.setup, info: 'Разовые расходы на внедрение' },
+    { id: 'monthly', label: 'Расходы на обслуживание', icon: Settings2, value: result.monthly, info: 'Регулярные расходы в месяц' },
   ];
-  return <section>
-    <Heading tag={industries[session.industry].name} title="Ваш резерв роста">Проверьте, как разные допущения меняют результат. Все суммы и часы — оценка.</Heading>
+  return <section className="report-page">
+    <Heading tag={industries[session.industry].name} title="Ваш резерв роста">Сравните, как рост среднего чека, возврат клиентов и автоматизация меняют результат.</Heading>
     <div className="report-layout">
       <div className="report-results">
-        <div className="metrics">
-          {metrics.map(({ label, icon: Icon, value, info, format }, i) => <article key={label} className={'metric' + (i === 0 ? ' main-metric' : '')}>
+        <article className="panel report-feature" data-visual>
+          <div className="report-feature-head">
+            <span className="square"><Wallet size={22}/></span><span className="pill">Оценка по сценарию</span>
+            <h2>Потенциальная маржинальная прибыль</h2>
+            <strong><MotionNumber value={result.recurringProfit} format={rub} reduced={reduced}/></strong>
+            <p>Дополнительно в месяц · до расходов на внедрение</p>
+          </div>
+          <ReportChart result={result} reduced={reduced}/>
+          <p className="chart-caption">Ежемесячные показатели, ₽</p>
+        </article>
+        <div className="metrics" aria-label="Другие показатели отчёта">
+          {metrics.map(({ id, label, icon: Icon, value, info, format }) => <article key={id} className="metric" data-metric={id}>
             <span className="metric-label"><Icon size={19}/>{label}</span><strong><MotionNumber value={value} format={format ?? rub} reduced={reduced}/></strong><small>{info}</small>
           </article>)}
         </div>
-        <div className="panel chart-panel"><div className="section-title"><h2>Показатели за месяц</h2><span className="muted">₽</span></div><ReportChart result={result} reduced={reduced}/></div>
       </div>
       <aside className="panel simulator">
         <div className="section-title"><h2>Симулятор</h2><span className="square"><Activity size={18}/></span></div>

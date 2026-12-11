@@ -10,8 +10,8 @@ export function Heading({ tag, title, children }: { tag: string; title: string; 
   return <div className="page-heading"><span className="eyebrow"><i/>{tag}</span><h1 tabIndex={-1}>{title}</h1>{children && <p>{children}</p>}</div>;
 }
 export function MotionNumber({ value, format, reduced }: { value: number | null; format: (n: number | null) => string; reduced: boolean }) {
-  const [shown, setShown] = useState(value);
-  const last = useRef(value);
+  const [shown, setShown] = useState(value == null || reduced ? value : 0);
+  const last = useRef(shown);
   useEffect(() => {
     if (value == null || reduced) { setShown(value); last.current = value; return; }
     const play = animate(last.current ?? 0, value, { duration: .32, onUpdate: (next) => { last.current = next; setShown(next); } });

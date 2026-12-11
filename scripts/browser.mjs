@@ -35,8 +35,13 @@ try {
   }
   const button = (surface, name) => surface.getByRole('button', { name, exact: true });
   const heading = (surface, name) => surface.getByRole('heading', { name, level: 1, exact: true }).waitFor();
-  const market = (surface) => surface.locator('.main-metric strong span');
-  const fit = async (surface) => assert.equal(await surface.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'Горизонтальная прокрутка');
+  const market = (surface) => surface.locator('[data-metric=revenue] strong span');
+  const fit = async (surface) => {
+    const size = await surface.evaluate(() => ({
+      viewport: window.innerWidth, document: document.documentElement.scrollWidth, heading: document.querySelector('h1')?.textContent,
+    }));
+    assert.ok(size.document <= size.viewport, 'Горизонтальная прокрутка: ' + JSON.stringify(size));
+  };
   const shot = async (surface, name) => {
     await fit(surface);
     await surface.screenshot({ path: 'qa/' + name + '.png', scale: 'css', animations: 'disabled' });
@@ -48,7 +53,7 @@ try {
     await download.saveAs('qa/' + name + '.png');
     const bytes = await readFile('qa/' + name + '.png');
     assert.equal(bytes.subarray(1, 4).toString(), 'PNG');
-    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1080, 760]);
+    assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1080, 1350]);
     return bytes;
   };
   await page.goto(url);
@@ -68,7 +73,7 @@ try {
   assert.match(await page.locator('.demo-strip').innerText(), /вымышленные/);
   assert.equal(await page.evaluate(() => localStorage.length), 0);
   await nav(page, 'Своя диагностика');
-  await heading(page, 'Выберите отрасль');
+  await heading(page, 'Чем вы занимаетесь?');
   assert.equal(await button(page, 'К показателям').isDisabled(), true);
   await shot(page, '02-industry-desktop');
   for (const name of ['Розничная торговля', 'Онлайн-бизнес', 'Производство', 'Кафе и рестораны', 'Другое', 'Услуги и сервисы']) {
@@ -126,14 +131,17 @@ try {
   assert.match(await market(page).getAttribute('aria-label'), /80.000/);
   await page.getByLabel('Подтверждаю фактическое сокращение затрат').check();
   await page.getByLabel('Сокращение расходов, ₽ / мес.').fill('2 100');
-  assert.match(await page.locator('.metric').nth(4).locator('strong span').getAttribute('aria-label'), /2.100/);
+  assert.match(await page.locator('[data-metric=cash] strong span').getAttribute('aria-label'), /2.100/);
   await page.evaluate(() => window.scrollTo(0, 0));
   await sleep(350);
+  assert.match(await page.locator('.report-feature-head > strong span').getAttribute('aria-label'), /32.000/);
+  assert.equal(await page.locator('[data-metric]').count(), 7);
   await shot(page, '05-report-desktop');
   await nav(page, 'Открыть точки роста');
   await heading(page, 'Точки роста');
   assert.equal(await page.locator('.lever').count(), 3);
   assert.match(await page.locator('.growth-grid').innerText(), /Повторная запись/);
+  await page.locator('.lever > summary').first().press('Enter');
   await page.getByText('Как посчитано', { exact: true }).first().click();
   await button(page, 'Скопировать шаблон').first().click();
   assert.ok((await page.evaluate(() => navigator.clipboard.readText())).length > 15);
@@ -142,7 +150,7 @@ try {
   await nav(page, 'К плану на 7 дней');
   await heading(page, 'План на 7 дней');
   assert.equal(await page.locator('.plan-item').count(), 7);
-  await page.locator('.plan-item input').first().check();
+  await page.locator('.timeline-content').first().click();
   assert.equal(await page.getByRole('progressbar').getAttribute('aria-valuenow'), '1');
   await shot(page, '07-plan-desktop');
   await page.reload();
@@ -160,22 +168,15 @@ try {
   assert.match(await page.locator('.share-card').innerText(), /₽/);
   assert.notDeepEqual(await png('10-export-financial'), safe);
   await shot(page, '11-share-financial-desktop');
-  const telegram = new URL(await page.getByRole('link', { name: 'Пригласить через Telegram' }).getAttribute('href'));
-  assert.equal(telegram.host, 't.me');
-  assert.equal(telegram.searchParams.get('url'), url);
-  assert.match(telegram.searchParams.get('text'), /бесплатная диагностика за 60 секунд/);
-  await desktop.route((requestUrl) => requestUrl.host === 't.me', (route) => route.fulfill({ body: 'Telegram share test' }));
-  const [popup] = await Promise.all([
-    page.waitForEvent('popup'),
-    page.getByRole('link', { name: 'Пригласить через Telegram' }).click(),
-  ]);
-  await popup.waitForURL(telegram.href);
-  await popup.close();
-  await nav(page, 'Скопировать ссылку');
+  assert.equal(await page.getByRole('link', { name: 'Пригласить через Telegram' }).count(), 0);
+  assert.equal(await page.getByRole('img', { name: 'QR-код публичной страницы диагностики' }).count(), 0);
+  await nav(page, 'Скопировать приглашение');
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /бесплатная диагностика за 60 секунд/);
+  await nav(page, 'Скопировать локальный адрес');
   assert.equal(await page.evaluate(() => navigator.clipboard.readText()), url);
   await nav(page, 'Системное меню');
   assert.equal(await page.evaluate(() => window.shareData.file), 'rezerv.png');
-  assert.equal(await page.evaluate(() => window.shareData.url), url);
+  assert.equal(await page.evaluate(() => window.shareData.url), undefined);
   await nav(page, 'План на 7 дней');
   await nav(page, 'Повторить диагностику');
   await nav(page, 'К показателям');
@@ -217,7 +218,7 @@ try {
   assert.match(await phone.locator('.growth-grid').innerText(), /Комбо к популярному блюду/);
   await shot(phone, '16-growth-mobile');
   await nav(phone, 'К плану на 7 дней');
-  await phone.locator('.plan-item input').first().check();
+  await phone.locator('.timeline-content').first().click();
   await shot(phone, '17-plan-mobile');
   await nav(phone, 'Поделиться результатом');
   await shot(phone, '18-share-mobile');
@@ -226,15 +227,63 @@ try {
   await heading(phone, 'Поделиться результатом');
   await nav(phone, 'План на 7 дней');
   assert.equal(await phone.getByRole('progressbar').getAttribute('aria-valuenow'), '1');
-  for (const width of [320, 768, 1024]) {
+  const publicContext = await browser.newContext({ serviceWorkers: 'block' });
+  const publicPage = await publicContext.newPage();
+  const publicUrl = 'https://rezerv.example.com/';
+  await publicContext.route((requestUrl) => requestUrl.host === 'rezerv.example.com', async (route) => {
+    const incoming = new URL(route.request().url());
+    const response = await publicContext.request.get(new URL(incoming.pathname + incoming.search, url).href);
+    await route.fulfill({ response });
+  });
+  await publicPage.goto(publicUrl);
+  await nav(publicPage, 'Демо-отчёт');
+  await nav(publicPage, 'Поделиться');
+  await publicPage.getByRole('img', { name: 'QR-код публичной страницы диагностики' }).waitFor();
+  const telegramButton = publicPage.getByRole('link', { name: 'Пригласить через Telegram' });
+  const telegram = new URL(await telegramButton.getAttribute('href'));
+  assert.equal(telegram.host, 't.me');
+  assert.equal(telegram.searchParams.get('url'), publicUrl);
+  assert.match(telegram.searchParams.get('text'), /бесплатная диагностика за 60 секунд/);
+  await publicContext.route((requestUrl) => requestUrl.host === 't.me', (route) => route.fulfill({ body: 'Telegram share test' }));
+  const [popup] = await Promise.all([publicPage.waitForEvent('popup'), telegramButton.click()]);
+  await popup.waitForURL(telegram.href);
+  await popup.close();
+  await publicContext.close();
+
+  for (const width of [320, 375, 390, 430, 768, 1024]) {
     const compact = await desktop.newPage();
     await compact.emulateMedia({ reducedMotion: 'reduce' });
     await compact.setViewportSize({ width, height: 900 });
     await compact.goto(url);
     await compact.locator('.hero-plot svg').first().waitFor();
     await shot(compact, '19-home-' + width);
+    await nav(compact, 'Начать диагностику');
+    await compact.getByRole('button', { name: /Розничная торговля/ }).click();
+    await fit(compact);
+    await nav(compact, 'К показателям');
+    await fit(compact);
+    await nav(compact, 'РЕЗЕРВ. На главную');
+    await nav(compact, 'Демо-отчёт');
+    await heading(compact, 'Ваш резерв роста');
+    await fit(compact);
+    for (const tab of ['Точки роста', 'План на 7 дней', 'Поделиться']) {
+      await nav(compact, tab);
+      await fit(compact);
+    }
     await compact.close();
   }
+  const contrast = await page.evaluate(() => {
+    const root = getComputedStyle(document.documentElement);
+    const luminance = (hex) => {
+      const channels = hex.trim().replace('#', '').match(/../g).map((channel) => parseInt(channel, 16) / 255);
+      return channels.map((value) => value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4)
+        .reduce((sum, value, index) => sum + value * [.2126, .7152, .0722][index], 0);
+    };
+    return [['--text', '--surface'], ['--muted', '--raised'], ['--muted-green', '--surface'], ['--accent', '--raised']]
+      .map(([fg, bg]) => (luminance(root.getPropertyValue(fg)) + .05) / (luminance(root.getPropertyValue(bg)) + .05));
+  });
+  assert.ok(contrast.every((ratio) => ratio >= 4.5));
+  console.log('Контраст 4 основных пар: ' + contrast.map((ratio) => ratio.toFixed(2)).join(', '));
   assert.deepEqual(issues, []);
   console.log('Playwright: 8 экранов, 1440×900 и 412×839, граничный ввод, сценарии, хранение, PNG, ссылки, Web Share (test double), PWA offline. Ошибок браузера: 0.');
 } finally {

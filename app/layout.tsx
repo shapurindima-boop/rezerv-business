@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, statusBarStyle: 'black-translucent' },
   other: { 'page-type': 'software', 'site-kind': 'software' },
 };
-export const viewport: Viewport = { themeColor: '#03100E', colorScheme: 'dark' };
+export const viewport: Viewport = { themeColor: '#03100E', colorScheme: 'dark', viewportFit: 'cover' };
 
 export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="ru" data-type="software"><body>{children}</body></html>;
