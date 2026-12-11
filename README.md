@@ -10,6 +10,15 @@
 
 Нужны Node.js 22 или новее и npm. Команды выполняются из папки проекта.
 
+В Windows PowerShell используйте `npm.cmd` и `npx.cmd`. Так PowerShell запускает команды npm, даже если политика выполнения блокирует `npm.ps1`.
+
+```powershell
+npm.cmd ci
+npm.cmd run dev
+```
+
+В macOS и Linux выполните следующие команды.
+
 ```bash
 npm ci
 npm run dev
@@ -21,6 +30,8 @@ npm run dev
 npm run build
 npm start
 ```
+
+В Windows PowerShell для production-версии выполните `npm.cmd run build`, затем `npm.cmd start`.
 
 При первом посещении production-страницы браузер загружает файлы приложения и активирует Service Worker. Затем диагностика, отчёт, план и экспорт PNG доступны без интернета. На опубликованном сайте нужен HTTPS. Приглашение через Telegram требует подключения к интернету.
 
@@ -84,7 +95,12 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-На Windows можно использовать установленный Edge без загрузки Chromium. В PowerShell задайте `$env:PLAYWRIGHT_CHANNEL = 'msedge'` перед запуском браузерной проверки.
+В Windows PowerShell используйте `npm.cmd` вместо `npm` и `npx.cmd` вместо `npx`. Если установлен Edge, можно пропустить установку Chromium и выполнить браузерную проверку в Edge.
+
+```powershell
+$env:PLAYWRIGHT_CHANNEL = 'msedge'
+npm.cmd run test:browser
+```
 
 - 17 тестов Vitest проверяют формулы, ноль, пропуски, ошибки ввода, сценарии, денежную экономию, приоритеты и шесть отраслевых планов.
 - Playwright проверяет все восемь экранов, навигацию, ввод и ошибки, ползунки, сохранение, повторную диагностику, удаление данных, буфер обмена, оба PNG и содержимое публичных ссылок. Системная отправка проверяется имитацией Web Share API.
