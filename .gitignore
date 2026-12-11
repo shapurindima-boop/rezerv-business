@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+.env*
+qa/
+.taste-skill/
+playwright-report/
+test-results/
+.vercel/
+next-env.d.ts
